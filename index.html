@@ -301,7 +301,7 @@ const L='ABCD';
 const ls={get(k,d){try{const v=localStorage.getItem('qz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qz.'+k,JSON.stringify(v))}catch(e){}}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let cfg=Object.assign({mode:'luyen',sq:false,so:false,n:0},ls.get('cfg',{}));
-let S=null,dsAns={},dsDone=false;
+let S=null,dsAns={},dsDone=false,DSV=[];
 const setName=()=>{const n=ls.get('name','');$('#who').textContent=n?'Học sinh: '+n:''};
 
 function home(){
@@ -319,7 +319,7 @@ function home(){
    ${s.ds.length?`<div class="part"><b>Đúng – Sai</b><span class="n">${s.ds.length} câu, ${nds} ý</span><button class="btn alt" data-go="ds" data-s="${si}">Làm phần này</button></div>`:''}
    ${s.tl.length?`<div class="part"><b>Tự luận</b><span class="n">${s.tl.length} câu, có gợi ý đáp án</span><button class="btn alt" data-go="tl" data-s="${si}">Làm phần này</button></div>`:''}
   </div></div>`}).join('')}
-  ${(()=>{return `<div class="set"><h3>Tiếng Anh 6 · Ôn thi giữa kỳ 1</h3><div class="sub">5 đề Test (Revision for the first midterm test), giữ nguyên thứ tự 10 phần như đề giấy</div><div class="parts">${TESTS.map((x,i)=>{const b=ls.get('best.eng-'+x.id,null);return `<div class="part"><b>${x.name}</b><span class="n">40 câu · trắc nghiệm + tự luận</span>${b!=null?`<span class="best">Điểm cao nhất: ${String(b).replace('.',',')}/10</span>`:''}<button class="btn alt" data-eng="${i}">Làm đề</button></div>`}).join('')}<div class="part mk"><b>Đề thi thử</b><span class="n">40 câu trộn ngẫu nhiên từ 5 đề, đúng cấu trúc đề thi</span><button class="btn" data-engmock="1">Tạo đề</button></div></div></div>`})()}
+  ${(()=>{return `<div class="set"><h3>Tiếng Anh 6 · Ôn thi giữa kỳ 1</h3><div class="sub">5 đề Test (Revision for the first midterm test), giữ nguyên thứ tự 10 phần như đề giấy (tích <b>Trộn câu hỏi</b> để đảo thứ tự các câu True/False)</div><div class="parts">${TESTS.map((x,i)=>{const b=ls.get('best.eng-'+x.id,null);return `<div class="part"><b>${x.name}</b><span class="n">40 câu · trắc nghiệm + tự luận</span>${b!=null?`<span class="best">Điểm cao nhất: ${String(b).replace('.',',')}/10</span>`:''}<button class="btn alt" data-eng="${i}">Làm đề</button></div>`}).join('')}<div class="part mk"><b>Đề thi thử</b><span class="n">40 câu trộn ngẫu nhiên từ 5 đề, đúng cấu trúc đề thi</span><button class="btn" data-engmock="1">Tạo đề</button></div></div></div>`})()}
   <div class="set"><label for="nm"><b>Tên học sinh</b> (không bắt buộc, hiện trên bảng điểm)</label><div class="name"><input id="nm" value="${esc(name)}" placeholder="Ví dụ: Cao Kỳ Nam" autocomplete="off"><button class="btn alt" id="svn">Lưu tên</button></div></div>
   </div></div>`;
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;ls.set('cfg',cfg);home()});
@@ -377,13 +377,13 @@ function result(){
 }
 
 function showDS(set){
-  dsAns={};dsDone=false;drawDS(set);window.scrollTo(0,0);
+  dsAns={};dsDone=false;DSV=shuf(set.ds.map((d,i)=>({i,js:shuf(d.s.map((_,j)=>j))})));drawDS(set);window.scrollTo(0,0);
 }
 function drawDS(set){
   let tot=0,cor=0;set.ds.forEach((d,i)=>d.s.forEach((s,j)=>{tot++;if(dsAns[i+'-'+j]===s.a)cor++}));
   app.innerHTML=`<div class="qtop"><div class="wrap"><div class="row"><button class="btn alt" id="bk" aria-label="Về trang chủ">←</button><span class="t">Đúng – Sai</span>${dsDone?`<span class="pill">Đúng ${cor}/${tot} ý</span>`:''}</div></div></div><div class="wrap">
   <p style="color:var(--mut)">Chọn <b>Đúng</b> hoặc <b>Sai</b> cho từng ý, rồi bấm <b>Chấm bài</b>.</p>
-  ${set.ds.map((d,i)=>`<div class="qcard"><div class="qn">Câu ${d.n||i+1}${d.tag?' · '+d.tag:''}</div><div class="qt">${esc(d.q)}</div>${d.s.map((s,j)=>{const k=i+'-'+j,v=dsAns[k];const cl=b=>dsDone?(s.a===b?'ok':(v===b?'no':'')):'';return `<div class="st"><div class="tx"><b>${(set.dsL||'abcd')[j]}${set.dsL?'.':')'}</b> ${esc(s.t)}</div><div class="bs"><button data-k="${k}" data-v="1" aria-pressed="${v===true}" class="${cl(true)}" ${dsDone?'disabled':''}>Đúng</button><button data-k="${k}" data-v="0" aria-pressed="${v===false}" class="${cl(false)}" ${dsDone?'disabled':''}>Sai</button></div>${dsDone?`<div class="x ${v===s.a?'ok':'no'}">${v===s.a?'✓ ':'✗ '}Đáp án: <b>${s.a?'Đúng':'Sai'}</b>. ${esc(s.e)}</div>`:''}</div>`}).join('')}</div>`).join('')}
+  ${DSV.map(({i,js},p)=>{const d=set.ds[i];return `<div class="qcard"><div class="qn">Câu ${p+1}${d.tag?' · '+d.tag:''}</div><div class="qt">${esc(d.q)}</div>${js.map((j,q)=>{const s=d.s[j],k=i+'-'+j,v=dsAns[k];const cl=b=>dsDone?(s.a===b?'ok':(v===b?'no':'')):'';return `<div class="st"><div class="tx"><b>${(set.dsL||'abcd')[q]}${set.dsL?'.':')'}</b> ${esc(s.t)}</div><div class="bs"><button data-k="${k}" data-v="1" aria-pressed="${v===true}" class="${cl(true)}" ${dsDone?'disabled':''}>Đúng</button><button data-k="${k}" data-v="0" aria-pressed="${v===false}" class="${cl(false)}" ${dsDone?'disabled':''}>Sai</button></div>${dsDone?`<div class="x ${v===s.a?'ok':'no'}">${v===s.a?'✓ ':'✗ '}Đáp án: <b>${s.a?'Đúng':'Sai'}</b>. ${esc(s.e)}</div>`:''}</div>`}).join('')}</div>`}).join('')}
   <div class="acts">${dsDone?`<button class="btn" id="re">Làm lại</button>`:`<button class="btn y" id="ck">Chấm bài</button>`}<button class="btn alt" id="hm">Trang chủ</button></div></div>`;
   $('#bk').onclick=home;$('#hm').onclick=home;
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{dsAns[b.dataset.k]=b.dataset.v=='1';const y=window.scrollY;drawDS(set);window.scrollTo(0,y)});
@@ -715,9 +715,11 @@ function engBuild(src,isMock){
   src.forEach(s=>{const ids=[];s.items.forEach(it=>{n++;const c=Object.assign({},it,{uid:items.length,show:isMock?n:it.n});items.push(c);ids.push(c.uid)});secs.push({h:s.h,note:s.note,passage:s.passage,entry:s.entry,ids})});
   return {items,secs,ans:{},chk:{},done:false};
 }
+const shTF=items=>{const tf=items.filter(i=>i.t==='tf'),ot=items.filter(i=>i.t!=='tf');if(tf.length<2)return items;const sub=tf[0].sub;return [...shuf(tf).map((x,i)=>Object.assign({},x,{sub:i?undefined:sub})),...ot]};
+const mixTF=secs=>secs.map(s=>s.items.some(i=>i.t==='tf')?Object.assign({},s,{items:shTF(s.items)}):s);
 function engStart(ti){
   const t=TESTS[ti];
-  EX=Object.assign(engBuild(t.secs,false),{id:'eng-'+t.id,title:'English 6 · '+t.name,ti,mock:false});
+  EX=Object.assign(engBuild(cfg.sq?mixTF(t.secs):t.secs,false),{id:'eng-'+t.id,title:'English 6 · '+t.name,ti,mock:false});
   engView();
 }
 function engMock(){
@@ -729,7 +731,7 @@ function engMock(){
     const {t,s}=all[Math.floor(Math.random()*all.length)];
     return Object.assign({},s,{items:s.items.map(it=>tag(it,t)),from:t.name});
   });
-  EX=Object.assign(engBuild(secs,true),{id:'eng-mock',title:'English 6 · Đề thi thử',mock:true});
+  EX=Object.assign(engBuild(mixTF(secs),true),{id:'eng-mock',title:'English 6 · Đề thi thử',mock:true});
   engView();
 }
 const engAnswered=it=>{const v=EX.ans[it.uid];return it.t==='fill'?Array.isArray(v)&&v.some(x=>x&&x.trim()):v!==undefined};
